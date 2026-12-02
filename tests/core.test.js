@@ -143,7 +143,11 @@ describe('Core Helper Test Suite', () => {
   test('Embed.init mounts reciprocal bar standalone once and skips inside iframe', () => {
     const origWindow = globalThis.window;
     const origDocument = globalThis.document;
+    const origMutationObserver = globalThis.MutationObserver;
+    const origRAF = globalThis.requestAnimationFrame;
     try {
+      globalThis.MutationObserver = class { observe() {} };
+      globalThis.requestAnimationFrame = (fn) => fn();
       const topObj = {};
       const containerChildren = [];
       let mountedBar = null;
@@ -164,18 +168,27 @@ describe('Core Helper Test Suite', () => {
       assert(mountedBar.innerHTML.includes('utm_campaign=bs8110_excel'));
       assert(mountedBar.innerHTML.includes('utm_campaign=calculators_hub'));
 
-      // Case 2: Embedded iframe (window.self !== window.top) -> does not mount guide bar
+      // Case 2: Embedded iframe (window.self !== window.top) -> does not mount guide bar, posts resize
       mountedBar = null;
       containerChildren.length = 0;
       const listeners = [];
-      globalThis.window = { self: {}, top: topObj, addEventListener: (ev) => listeners.push(ev) };
+      const posted = [];
+      globalThis.window = {
+        self: {},
+        top: topObj,
+        parent: { postMessage: (msg) => posted.push(msg) },
+        addEventListener: (ev) => listeners.push(ev)
+      };
       globalThis.document.body = { getBoundingClientRect: () => ({ height: 600 }) };
       Embed.init('rc-beam');
       assert.strictEqual(containerChildren.length, 0);
       assert(listeners.includes('load'));
+      assert.deepStrictEqual(posted[0], { type: 'ces-tool-resize', slug: 'rc-beam', height: 600 });
     } finally {
       globalThis.window = origWindow;
       globalThis.document = origDocument;
+      globalThis.MutationObserver = origMutationObserver;
+      globalThis.requestAnimationFrame = origRAF;
     }
   });
 });
