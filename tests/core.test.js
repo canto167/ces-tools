@@ -7,6 +7,7 @@ import { Validate } from '../shared/js/core/validate.js';
 import { CalculationReport } from '../shared/js/core/report.js';
 import { Share } from '../shared/js/core/share.js';
 import { Store } from '../shared/js/core/store.js';
+import { GUIDE_LINKS, buildGuideUrl } from '../shared/js/core/embed.js';
 
 describe('Core Helper Test Suite', () => {
   test('expectClose helper works within tolerance and catches deviations', () => {
@@ -123,5 +124,19 @@ describe('Core Helper Test Suite', () => {
     assert.strictEqual(parsed.b, 300);
     assert.strictEqual(parsed.h, 500);
     assert.strictEqual(parsed.active, true);
+  });
+
+  test('Embed GUIDE_LINKS maps all 13 calculators and builds UTM referral URLs', () => {
+    const slugs = [
+      'rc-beam', 'one-way-slab', 'two-way-slab', 'punching-shear',
+      'pad-footing', 'short-column', 'anchorage-lap', 'beam-formulas',
+      'rebar-weight', 'retaining-wall', 'unit-converter', 'section-properties',
+      'steel-sections'
+    ];
+    for (const s of slugs) {
+      assert(GUIDE_LINKS[s] && GUIDE_LINKS[s].path.startsWith('/'), `Missing guide link for ${s}`);
+      const url = buildGuideUrl(s, GUIDE_LINKS[s].path, s);
+      assert(url.includes('utm_source=ces_tools') && url.includes(`utm_campaign=${s}`));
+    }
   });
 });
