@@ -143,9 +143,15 @@ describe('Core Helper Test Suite', () => {
   test('Embed.init mounts reciprocal bar standalone once and skips inside iframe', () => {
     const origWindow = globalThis.window;
     const origDocument = globalThis.document;
+    const origSessionStorage = globalThis.sessionStorage;
     const origMutationObserver = globalThis.MutationObserver;
     const origRAF = globalThis.requestAnimationFrame;
     try {
+      const storeMap = new Map();
+      globalThis.sessionStorage = {
+        getItem: (k) => (storeMap.has(k) ? storeMap.get(k) : null),
+        setItem: (k, v) => { storeMap.set(k, String(v)); }
+      };
       globalThis.MutationObserver = class { observe() {} };
       globalThis.requestAnimationFrame = (fn) => fn();
       const topObj = {};
@@ -155,13 +161,13 @@ describe('Core Helper Test Suite', () => {
       globalThis.document = {
         readyState: 'complete',
         head: { appendChild: () => {} },
-        getElementById: (id) => (id === 'cesGuideBar' ? mountedBar : null),
         querySelector: (sel) => (sel === '.ces-container' ? { appendChild: (el) => { mountedBar = el; containerChildren.push(el); } } : null),
+        getElementById: (id) => (id === 'cesGuideBar' ? mountedBar : null),
         createElement: () => ({ id: '', className: '', style: { cssText: '' }, innerHTML: '' }),
         addEventListener: (ev, fn) => { docListeners[ev] = fn; }
       };
 
-      // Case 1: Standalone (window.self === window.top) -> mounts once with 3 links, enables page_view + telemetry
+      // Case 1: Standalone (window.self === window.top) -> mounts once with 3 links, enables page_view + session deduped telemetry
       globalThis.window = { self: topObj, top: topObj };
       Embed.init('rc-beam');
       Embed.init('rc-beam');
@@ -171,17 +177,26 @@ describe('Core Helper Test Suite', () => {
       assert(mountedBar.innerHTML.includes('utm_campaign=bs8110_excel'));
       assert(mountedBar.innerHTML.includes('utm_campaign=calculators_hub'));
       assert(globalThis.window.dataLayer.some(args => args[0] === 'config' && args[2].send_page_view === true));
+      docListeners.click({ target: { closest: () => ({ id: 'btnPrintPDF', tagName: 'BUTTON' }) } });
+      // Simulate page reload in same browser session -> start/complete do NOT fire again
+      globalThis.window = { self: topObj, top: topObj };
+      Embed.init('rc-beam');
+      docListeners.click({ target: { closest: () => ({ id: 'btnPrintPDF', tagName: 'BUTTON' }) } });
+      assert.strictEqual(globalThis.window.dataLayer.filter(args => args[0] === 'event' && args[1] === 'calculator_start').length, 0);
+      assert.strictEqual(globalThis.window.dataLayer.filter(args => args[0] === 'event' && args[1] === 'calculator_complete').length, 0);
       docListeners.click({ target: { closest: () => ({ tagName: 'A', href: 'https://structure-structural-software.blogspot.com/2016/12/free-design-spreadsheet-for-concrete-design-bs8110-1997.html', pathname: '/2016/12/free-design-spreadsheet-for-concrete-design-bs8110-1997.html' }) } });
       assert(globalThis.window.dataLayer.some(args => args[0] === 'event' && args[1] === 'spreadsheet_click'));
 
-      // Case 2: Embedded iframe (window.self !== window.top) -> no guide bar, send_page_view=false, posts resize
+      // Case 2: Embedded iframe with pre-existing window.gtag -> still enforces send_page_view=false, skips guide bar, posts resize
       mountedBar = null;
       containerChildren.length = 0;
       const listeners = [];
       const posted = [];
+      const gtagCalls = [];
       globalThis.window = {
         self: {},
         top: topObj,
+        gtag: (...args) => gtagCalls.push(args),
         parent: { postMessage: (msg) => posted.push(msg) },
         addEventListener: (ev) => listeners.push(ev)
       };
@@ -190,10 +205,11 @@ describe('Core Helper Test Suite', () => {
       assert.strictEqual(containerChildren.length, 0);
       assert(listeners.includes('load'));
       assert.deepStrictEqual(posted[0], { type: 'ces-tool-resize', slug: 'rc-beam', height: 600 });
-      assert(globalThis.window.dataLayer.some(args => args[0] === 'config' && args[2].send_page_view === false));
+      assert(gtagCalls.some(args => args[0] === 'config' && args[2].send_page_view === false));
     } finally {
       globalThis.window = origWindow;
       globalThis.document = origDocument;
+      globalThis.sessionStorage = origSessionStorage;
       globalThis.MutationObserver = origMutationObserver;
       globalThis.requestAnimationFrame = origRAF;
     }

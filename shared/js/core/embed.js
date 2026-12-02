@@ -10,14 +10,18 @@ const GA4_ID = 'G-FGH82NMJ8Y';
 
 function ensureGtag(isStandalone) {
   if (typeof window === 'undefined' || typeof document === 'undefined') return null;
-  if (typeof window.gtag === 'function') return window.gtag;
-  window.dataLayer = window.dataLayer || [];
-  window.gtag = function gtag() { window.dataLayer.push(arguments); };
-  window.gtag('js', new Date());
-  // Send page_view only on standalone tool visits; never double-count inside Blogger iframes.
-  window.gtag('config', GA4_ID, { send_page_view: Boolean(isStandalone) });
+  if (typeof window.gtag !== 'function') {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function gtag() { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+  }
+  if (!window.__cesGtagConfigured) {
+    window.__cesGtagConfigured = true;
+    // Send page_view only on standalone tool visits; never double-count inside Blogger iframes.
+    window.gtag('config', GA4_ID, { send_page_view: Boolean(isStandalone) });
+  }
 
-  if (!document.querySelector(`script[src*="${GA4_ID}"]`)) {
+  if (document.querySelector && !document.querySelector(`script[src*="${GA4_ID}"]`)) {
     const s = document.createElement('script');
     s.async = true;
     s.src = `https://www.googletagmanager.com/gtag/js?id=${GA4_ID}`;
@@ -32,23 +36,45 @@ export function trackToolEvent(eventName, params = {}) {
   return true;
 }
 
+function getSessionFlag(key) {
+  try {
+    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function setSessionFlag(key) {
+  try {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(key, '1');
+  } catch {
+    // Ignore restricted/sandboxed storage errors
+  }
+}
+
 function attachToolTelemetry(slug, isStandalone) {
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
   ensureGtag(isStandalone);
   if (window.__cesTelemetryBound) return;
   window.__cesTelemetryBound = true;
 
-  let started = false;
-  let completed = false;
+  const startKey = `ces_ev_${slug}_start`;
+  const completeKey = `ces_ev_${slug}_complete`;
+  let started = getSessionFlag(startKey);
+  let completed = getSessionFlag(completeKey);
+
   const markStarted = () => {
-    if (!started) {
+    if (!started && !getSessionFlag(startKey)) {
       started = true;
+      setSessionFlag(startKey);
       trackToolEvent('calculator_start', { calculator_slug: slug, mode: isStandalone ? 'standalone' : 'embed' });
     }
   };
   const markCompleted = (trigger) => {
-    if (!started || completed) return;
+    if (!started) started = getSessionFlag(startKey);
+    if (!started || completed || getSessionFlag(completeKey)) return;
     completed = true;
+    setSessionFlag(completeKey);
     trackToolEvent('calculator_complete', { calculator_slug: slug, trigger, mode: isStandalone ? 'standalone' : 'embed' });
   };
 
