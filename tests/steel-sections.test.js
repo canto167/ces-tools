@@ -61,6 +61,16 @@ describe('C13 Steel Section Tables & EC3 Member Check Test Suite', () => {
     assert(r.results.N_b_Rd > 1200 && r.results.N_b_Rd < r.results.N_c_Rd);
   });
 
+  test('Combined M_Ed and N_Ed blocks overallPass with WARN (Cl. 6.3.2 / 6.3.3 excluded)', () => {
+    const r = calculateSteelMember({
+      sectionId: 'UC-203x203x52', grade: 'S355', M_Ed: 80, V_Ed: 40, N_Ed: 600, L_m: 4, w_ser: 2, L_cr_y: 4, L_cr_z: 4
+    });
+    assert.strictEqual(r.ok, true);
+    assert.strictEqual(r.overallPass, false);
+    assert.strictEqual(r.results.lightestPass, null);
+    assert(r.checks.some(c => c.status === 'WARN' && c.clause.includes('6.3.3')));
+  });
+
   test('Guards reject invalid custom dimensions or negative loads', () => {
     assert.strictEqual(calculateSteelMember({ customDims: { h: 20, b: 100, tw: 6, tf: 12 } }).ok, false);
     assert.strictEqual(calculateSteelMember({ sectionId: 'UB-254x146x31', M_Ed: -10 }).ok, false);

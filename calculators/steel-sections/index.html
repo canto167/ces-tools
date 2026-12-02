@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UK &amp; Eurocode 3 Steel Section Tables &amp; Member Check — Civil Engineer Society</title>
+  <title>UK &amp; Eurocode 3 Steel Section Tables &amp; Preliminary Section Screen — Civil Engineer Society</title>
   <link rel="stylesheet" href="../../shared/css/base.css">
   <link rel="stylesheet" href="../../shared/css/print.css">
   <style>
@@ -35,8 +35,8 @@
       <div class="ces-logo-group">
         <a href="../../index.html" class="ces-badge-logo" style="text-decoration: none;">CES</a>
         <div>
-          <h1 style="font-size: 18px;">Steel Section Lookup &amp; Eurocode 3 Member Check</h1>
-          <span style="font-size: 12px; color: var(--text-muted);">UK UB / UC &amp; European IPE / HE sections — EN 1993-1-1 Class, Bending, Shear, Deflection &amp; Buckling</span>
+          <h1 style="font-size: 18px;">Steel Section Lookup &amp; Preliminary EC3 Section Screen</h1>
+          <span style="font-size: 12px; color: var(--text-muted);">UK UB / UC &amp; European IPE / HE — EN 1993-1-1 section checks (assumes full lateral restraint; LTB &amp; M–N excluded)</span>
         </div>
       </div>
       <div class="ces-header-actions">
@@ -108,7 +108,10 @@
         </div>
 
         <div class="card">
-          <div class="card-title">Eurocode 3 Design Checks (EN 1993-1-1)</div>
+          <div class="card-title">Preliminary EC3 Section Screen (EN 1993-1-1)</div>
+          <div style="font-size: 12px; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 8px 10px; margin-bottom: 10px;">
+            <strong>Scope boundary:</strong> Cross-section bending (M<sub>c,Rd</sub>), shear, deflection and pure axial buckling only. Assumes full lateral restraint; lateral-torsional buckling (Cl. 6.3.2) and combined M–N interaction (Cl. 6.3.3) are not calculated.
+          </div>
           <div id="checksBox"></div>
           <div id="suggestBox"></div>
         </div>

@@ -226,8 +226,10 @@ function recalc() {
 
   const lp = res.results.lightestPass;
   const suggestBox = document.getElementById('suggestBox');
-  if (lp) {
-    suggestBox.innerHTML = `<div class="ss-suggest"><strong>Lightest passing ${state.family === 'CUSTOM' ? 'UB' : state.family} section:</strong> <b>${lp.name}</b> (${lp.mass_kg_m.toFixed(1)} kg/m, service deflection ${lp.delta_mm.toFixed(1)} mm)</div>`;
+  if (state.N_Ed > 0) {
+    suggestBox.innerHTML = `<div class="ss-warn">Lightest-beam screening suggestion disabled when axial load N<sub>Ed</sub> &gt; 0 (verify combined M–N Cl. 6.3.3 &amp; LTB Cl. 6.3.2 separately).</div>`;
+  } else if (lp) {
+    suggestBox.innerHTML = `<div class="ss-suggest"><strong>Lightest laterally-restrained ${state.family === 'CUSTOM' ? 'UB' : state.family} section (bending/shear/deflection):</strong> <b>${lp.name}</b> (${lp.mass_kg_m.toFixed(1)} kg/m, service deflection ${lp.delta_mm.toFixed(1)} mm; verify LTB separately if unrestrained)</div>`;
   } else {
     suggestBox.innerHTML = `<div class="ss-warn">No standard section in this family satisfies all checks for the entered loads/span. Try a deeper UB or higher grade.</div>`;
   }

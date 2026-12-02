@@ -81,10 +81,8 @@ export function computeSectionGeometry({ h, b, tw, tf, r = 0 }) {
   const y_bar_from_flange = A_fillet1 > 0 ? M1_fillet / A_fillet1 : 0;
   const y_fillet_c = y_edge - y_bar_from_flange;
 
-  // Second moment about x-axis (fillet): Ix_about_flange = r^4/3 - [Ix_qc_about_center + ...]
-  // Use parallel axis via exact integration:
+  // Second moment about x-axis (fillet): parallel axis with 64-pt midpoint numerical approximation
   // For x in [0, r], strip height y_max(x) = r - sqrt(r^2 - (r-x)^2) measured inward from y_edge.
-  // Numeric 64-pt Simpson/midpoint integration for fillet Iy & Iz is exact to 1e-8 and transparent!
   let Iy_fillet1 = 0;
   let Iz_fillet1 = 0;
   let Wpl_fillet1 = 0;
@@ -283,14 +281,18 @@ export function calculateSteelMember(rawInput = {}) {
 
   const checks = [
     {
-      name: `Bending Resistance (Class ${sectionClassBending})`,
+      name: `Cross-Section Bending (Restrained, Class ${sectionClassBending})`,
       demand: M_Ed,
       capacity: M_c_Rd,
       unit: 'kNm',
       ratio: bendRatio,
       status: sectionClassBending === 4 ? 'WARN' : (bendRatio <= 1.0 ? 'PASS' : 'FAIL'),
       clause: highShear ? 'EN 1993-1-1 Cl. 6.2.5 & 6.2.8 (High Shear)' : 'EN 1993-1-1 Cl. 6.2.5',
-      message: sectionClassBending === 4 ? 'Class 4 slender section requires EN 1993-1-5 effective width reduction.' : (highShear ? 'Moment capacity reduced for high shear (> 0.5 Vpl,Rd).' : '')
+      message: sectionClassBending === 4
+        ? 'Class 4 slender section requires EN 1993-1-5 effective width reduction.'
+        : (highShear
+          ? 'Reduced for high shear (> 0.5 Vpl,Rd). Assumes full lateral restraint (LTB Cl. 6.3.2 excluded).'
+          : (M_Ed > 0 ? 'Assumes full lateral restraint; unrestrained members require separate LTB check (Cl. 6.3.2).' : ''))
     },
     {
       name: 'Shear Resistance (Major Axis)',
@@ -314,30 +316,44 @@ export function calculateSteelMember(rawInput = {}) {
 
   if (N_Ed > 0) {
     checks.push({
-      name: `Axial Flexural Buckling (Curves ${curveY}/${curveZ})`,
+      name: `Axial Flexural Buckling Only (Curves ${curveY}/${curveZ})`,
       demand: N_Ed,
       capacity: N_b_Rd,
       unit: 'kN',
       ratio: axialRatio,
       status: sectionClassCompression === 4 ? 'WARN' : (axialRatio <= 1.0 ? 'PASS' : 'FAIL'),
       clause: 'EN 1993-1-1 Cl. 6.3.1.1',
-      message: `λ̄y=${lambdaBarY.toFixed(2)} (χy=${chiY.toFixed(3)}), λ̄z=${lambdaBarZ.toFixed(2)} (χz=${chiZ.toFixed(3)}). Also check M-N interaction (Cl. 6.3.3) if combined.`
+      message: `λ̄y=${lambdaBarY.toFixed(2)} (χy=${chiY.toFixed(3)}), λ̄z=${lambdaBarZ.toFixed(2)} (χz=${chiZ.toFixed(3)}). Pure axial buckling only.`
     });
+    if (M_Ed > 0) {
+      checks.push({
+        name: 'Combined M–N Interaction & LTB Check',
+        demand: M_Ed,
+        capacity: M_c_Rd,
+        unit: 'kNm',
+        ratio: 0,
+        status: 'WARN',
+        clause: 'EN 1993-1-1 Cl. 6.3.2 & 6.3.3',
+        message: 'Combined axial compression and bending requires separate EN 1993-1-1 Cl. 6.3.3 interaction and Cl. 6.3.2 LTB verification; preliminary screen cannot return overall PASS.'
+      });
+    }
   }
 
-  // Lightest passing section suggestion within family
+  // Lightest passing section suggestion within family (pure bending/shear/deflection screen only)
   const familyName = catalogMatch ? catalogMatch.family : (rawInput.familyFilter || 'UB');
   const familyCandidates = STEEL_CATALOG.filter(s => familyName === 'ALL' || s.family === familyName);
   let lightestPass = null;
-  for (const cand of familyCandidates) {
-    const cg = computeSectionGeometry(cand);
-    const c_fy = Math.max(cand.tf, cand.tw) <= 16 ? gradeRow.le16 : gradeRow.le40;
-    const c_Vrd = (cg._raw.Av * (c_fy / Math.sqrt(3))) / gammaM0 / 1000;
-    const c_Mrd = (cg._raw.Wpl_y * c_fy) / gammaM0 / 1e6;
-    const c_delta = (5 * w_ser * Math.pow(L_mm, 4)) / (384 * E * cg._raw.Iy);
-    if (M_Ed <= c_Mrd && V_Ed <= c_Vrd && c_delta <= delta_allow_mm) {
-      if (!lightestPass || cg.mass_kg_m < lightestPass.mass_kg_m) {
-        lightestPass = { id: cand.id, name: cand.name, mass_kg_m: cg.mass_kg_m, delta_mm: c_delta };
+  if (N_Ed === 0) {
+    for (const cand of familyCandidates) {
+      const cg = computeSectionGeometry(cand);
+      const c_fy = Math.max(cand.tf, cand.tw) <= 16 ? gradeRow.le16 : gradeRow.le40;
+      const c_Vrd = (cg._raw.Av * (c_fy / Math.sqrt(3))) / gammaM0 / 1000;
+      const c_Mrd = (cg._raw.Wpl_y * c_fy) / gammaM0 / 1e6;
+      const c_delta = (5 * w_ser * Math.pow(L_mm, 4)) / (384 * E * cg._raw.Iy);
+      if (M_Ed <= c_Mrd && V_Ed <= c_Vrd && c_delta <= delta_allow_mm) {
+        if (!lightestPass || cg.mass_kg_m < lightestPass.mass_kg_m) {
+          lightestPass = { id: cand.id, name: cand.name, mass_kg_m: cg.mass_kg_m, delta_mm: c_delta };
+        }
       }
     }
   }
