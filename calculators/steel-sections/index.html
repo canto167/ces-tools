@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UK &amp; Eurocode 3 Steel Section Tables &amp; Member Check — Civil Engineer Society</title>
+  <link rel="stylesheet" href="../../shared/css/base.css">
+  <link rel="stylesheet" href="../../shared/css/print.css">
+  <style>
+    .ss-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .ss-props td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .ss-suggest { padding: 10px 12px; border-radius: 6px; font-size: 13px; margin-top: 10px; border: 1px solid #bfdbfe; background: #eff6ff; color: #1e3a8a; }
+    .ss-warn { padding: 10px 12px; border-radius: 6px; font-size: 13px; margin-top: 10px; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; }
+  </style>
+  <meta name="googlebot" content="noindex, indexifembedded">
+  <meta name="robots" content="noindex, follow">
+</head>
+<body>
+  <div class="print-header">
+    <table class="print-header-table">
+      <tr>
+        <td rowspan="2" style="width: 25%; font-weight: 800; font-size: 14pt; text-align: center;">CES TOOLS</td>
+        <td style="width: 45%;"><strong>Calculation:</strong> Steel Section &amp; EC3 Check</td>
+        <td style="width: 30%;"><strong>Doc Ref:</strong> CES-CALC-EC3-01</td>
+      </tr>
+      <tr>
+        <td><strong>Section:</strong> <span id="printSection"></span></td>
+        <td><strong>Date:</strong> <span id="printDate"></span></td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="ces-container">
+    <header class="ces-header no-print">
+      <div class="ces-logo-group">
+        <a href="../../index.html" class="ces-badge-logo" style="text-decoration: none;">CES</a>
+        <div>
+          <h1 style="font-size: 18px;">Steel Section Lookup &amp; Eurocode 3 Member Check</h1>
+          <span style="font-size: 12px; color: var(--text-muted);">UK UB / UC &amp; European IPE / HE sections — EN 1993-1-1 Class, Bending, Shear, Deflection &amp; Buckling</span>
+        </div>
+      </div>
+      <div class="ces-header-actions">
+        <a id="btnFullScreen" class="btn" href="./" target="_blank" rel="noopener" style="display:none;">Open full screen</a>
+        <button type="button" id="btnLoadExample" class="btn">Load 6m Floor Beam Example</button>
+        <button type="button" id="btnCopyLink" class="btn">Copy Link</button>
+        <button type="button" id="btnPrintPDF" class="btn btn-primary">Print / PDF</button>
+      </div>
+    </header>
+
+    <div class="ces-calculator-grid">
+      <div>
+        <div class="card">
+          <div class="card-title">1. Section &amp; Steel Grade</div>
+          <div class="form-group">
+            <label class="form-label">Section Family</label>
+            <div id="familyGroup"></div>
+          </div>
+          <div class="form-group" style="margin-top: 10px;" id="sectionSelectWrap">
+            <label class="form-label" for="sectionId">Standard Section (BS EN 10365)</label>
+            <select id="sectionId" class="form-select"></select>
+          </div>
+          <div id="customDimsWrap" style="display:none; margin-top: 10px;">
+            <div class="ss-grid2">
+              <div><label class="form-label" for="dim_h">Depth h (mm)</label><input id="dim_h" type="number" class="form-input" value="251.4" step="1"></div>
+              <div><label class="form-label" for="dim_b">Width b (mm)</label><input id="dim_b" type="number" class="form-input" value="146.1" step="1"></div>
+              <div><label class="form-label" for="dim_tw">Web t<sub>w</sub> (mm)</label><input id="dim_tw" type="number" class="form-input" value="6.0" step="0.2"></div>
+              <div><label class="form-label" for="dim_tf">Flange t<sub>f</sub> (mm)</label><input id="dim_tf" type="number" class="form-input" value="8.6" step="0.2"></div>
+              <div><label class="form-label" for="dim_r">Root r (mm)</label><input id="dim_r" type="number" class="form-input" value="7.6" step="0.2"></div>
+            </div>
+          </div>
+          <div class="form-group" style="margin-top: 10px;">
+            <label class="form-label">Steel Grade (EN 10025-2)</label>
+            <div id="gradeGroup"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">2. Design Actions &amp; Span</div>
+          <div class="ss-grid2">
+            <div><label class="form-label" for="M_Ed">Moment M<sub>Ed</sub> (kNm)</label><input id="M_Ed" type="number" class="form-input" value="90" min="0" step="5"></div>
+            <div><label class="form-label" for="V_Ed">Shear V<sub>Ed</sub> (kN)</label><input id="V_Ed" type="number" class="form-input" value="60" min="0" step="5"></div>
+            <div><label class="form-label" for="L_m">Span L (m)</label><input id="L_m" type="number" class="form-input" value="6.0" min="0.5" step="0.5"></div>
+            <div><label class="form-label" for="w_ser">Service UDL w<sub>ser</sub> (kN/m)</label><input id="w_ser" type="number" class="form-input" value="8.0" min="0" step="0.5"></div>
+            <div>
+              <label class="form-label" for="deflLimitRatio">Deflection Limit</label>
+              <select id="deflLimitRatio" class="form-select">
+                <option value="200">L / 200 (roof / general)</option>
+                <option value="250">L / 250 (total / floors)</option>
+                <option value="360" selected>L / 360 (brittle finishes / imposed)</option>
+                <option value="500">L / 500 (sensitive facade)</option>
+              </select>
+            </div>
+            <div><label class="form-label" for="N_Ed">Axial Comp. N<sub>Ed</sub> (kN)</label><input id="N_Ed" type="number" class="form-input" value="0" min="0" step="20"></div>
+          </div>
+          <div id="bucklingLenWrap" class="ss-grid2" style="margin-top: 8px; display: none;">
+            <div><label class="form-label" for="L_cr_y">Buckling L<sub>cr,y</sub> (m)</label><input id="L_cr_y" type="number" class="form-input" value="4.0" min="0.5" step="0.5"></div>
+            <div><label class="form-label" for="L_cr_z">Buckling L<sub>cr,z</sub> (m)</label><input id="L_cr_z" type="number" class="form-input" value="4.0" min="0.5" step="0.5"></div>
+          </div>
+          <div id="msgBox"></div>
+        </div>
+      </div>
+
+      <div class="ces-results-panel">
+        <div class="card">
+          <div class="card-title">Cross-Section Profile &amp; Classification</div>
+          <div class="svg-canvas-container" id="svgBox" style="min-height: 220px;"></div>
+          <div id="classSummary" style="font-size: 13px; margin-top: 8px; color: var(--color-navy);"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Eurocode 3 Design Checks (EN 1993-1-1)</div>
+          <div id="checksBox"></div>
+          <div id="suggestBox"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Section Properties (Derived from EN 10365 Dimensions)</div>
+          <table class="calc-table ss-props">
+            <thead><tr><th>Property</th><th>Value</th><th>Unit</th></tr></thead>
+            <tbody id="propsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initSteelSectionsUI } from './ui.js';
+    initSteelSectionsUI();
+  </script>
+</body>
+</html>
