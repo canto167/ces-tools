@@ -7,7 +7,7 @@ import { Validate } from '../shared/js/core/validate.js';
 import { CalculationReport } from '../shared/js/core/report.js';
 import { Share } from '../shared/js/core/share.js';
 import { Store } from '../shared/js/core/store.js';
-import { GUIDE_LINKS, buildGuideUrl } from '../shared/js/core/embed.js';
+import { GUIDE_LINKS, buildGuideUrl, Embed } from '../shared/js/core/embed.js';
 
 describe('Core Helper Test Suite', () => {
   test('expectClose helper works within tolerance and catches deviations', () => {
@@ -137,6 +137,45 @@ describe('Core Helper Test Suite', () => {
       assert(GUIDE_LINKS[s] && GUIDE_LINKS[s].path.startsWith('/'), `Missing guide link for ${s}`);
       const url = buildGuideUrl(s, GUIDE_LINKS[s].path, s);
       assert(url.includes('utm_source=ces_tools') && url.includes(`utm_campaign=${s}`));
+    }
+  });
+
+  test('Embed.init mounts reciprocal bar standalone once and skips inside iframe', () => {
+    const origWindow = globalThis.window;
+    const origDocument = globalThis.document;
+    try {
+      const topObj = {};
+      const containerChildren = [];
+      let mountedBar = null;
+      globalThis.document = {
+        readyState: 'complete',
+        getElementById: (id) => (id === 'cesGuideBar' ? mountedBar : null),
+        querySelector: (sel) => (sel === '.ces-container' ? { appendChild: (el) => { mountedBar = el; containerChildren.push(el); } } : null),
+        createElement: () => ({ id: '', className: '', style: { cssText: '' }, innerHTML: '' })
+      };
+
+      // Case 1: Standalone (window.self === window.top) -> mounts once with 3 links
+      globalThis.window = { self: topObj, top: topObj };
+      Embed.init('rc-beam');
+      Embed.init('rc-beam');
+      assert.strictEqual(containerChildren.length, 1);
+      assert.strictEqual(mountedBar.className, 'no-print');
+      assert(mountedBar.innerHTML.includes('utm_campaign=rc-beam'));
+      assert(mountedBar.innerHTML.includes('utm_campaign=bs8110_excel'));
+      assert(mountedBar.innerHTML.includes('utm_campaign=calculators_hub'));
+
+      // Case 2: Embedded iframe (window.self !== window.top) -> does not mount guide bar
+      mountedBar = null;
+      containerChildren.length = 0;
+      const listeners = [];
+      globalThis.window = { self: {}, top: topObj, addEventListener: (ev) => listeners.push(ev) };
+      globalThis.document.body = { getBoundingClientRect: () => ({ height: 600 }) };
+      Embed.init('rc-beam');
+      assert.strictEqual(containerChildren.length, 0);
+      assert(listeners.includes('load'));
+    } finally {
+      globalThis.window = origWindow;
+      globalThis.document = origDocument;
     }
   });
 });
