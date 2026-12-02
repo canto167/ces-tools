@@ -6,6 +6,73 @@
  */
 
 const BLOG_BASE = 'https://structure-structural-software.blogspot.com';
+const GA4_ID = 'G-FGH82NMJ8Y';
+
+function ensureGtag(isStandalone) {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return null;
+  if (typeof window.gtag === 'function') return window.gtag;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function gtag() { window.dataLayer.push(arguments); };
+  window.gtag('js', new Date());
+  // Send page_view only on standalone tool visits; never double-count inside Blogger iframes.
+  window.gtag('config', GA4_ID, { send_page_view: Boolean(isStandalone) });
+
+  if (!document.querySelector(`script[src*="${GA4_ID}"]`)) {
+    const s = document.createElement('script');
+    s.async = true;
+    s.src = `https://www.googletagmanager.com/gtag/js?id=${GA4_ID}`;
+    (document.head || document.body || document.documentElement).appendChild(s);
+  }
+  return window.gtag;
+}
+
+export function trackToolEvent(eventName, params = {}) {
+  if (typeof window === 'undefined' || typeof window.gtag !== 'function') return false;
+  window.gtag('event', eventName, params);
+  return true;
+}
+
+function attachToolTelemetry(slug, isStandalone) {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return;
+  ensureGtag(isStandalone);
+  if (window.__cesTelemetryBound) return;
+  window.__cesTelemetryBound = true;
+
+  let started = false;
+  let completed = false;
+  const markStarted = () => {
+    if (!started) {
+      started = true;
+      trackToolEvent('calculator_start', { calculator_slug: slug, mode: isStandalone ? 'standalone' : 'embed' });
+    }
+  };
+  const markCompleted = (trigger) => {
+    if (!started || completed) return;
+    completed = true;
+    trackToolEvent('calculator_complete', { calculator_slug: slug, trigger, mode: isStandalone ? 'standalone' : 'embed' });
+  };
+
+  document.addEventListener('input', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) {
+      markStarted();
+      setTimeout(() => markCompleted('input_recalc'), 800);
+    }
+  });
+  document.addEventListener('click', (e) => {
+    const el = e.target && e.target.closest ? e.target.closest('button, a') : null;
+    if (!el) return;
+    const id = el.id || '';
+    if (el.tagName === 'BUTTON') {
+      markStarted();
+      if (id === 'btnPrintPDF' || id === 'btnCopyLink') {
+        markCompleted(id);
+      }
+    } else if (el.tagName === 'A' && el.href && el.href.includes('blogspot.com')) {
+      const ev = el.href.includes('free-design-spreadsheet') ? 'spreadsheet_click' : 'guide_click';
+      trackToolEvent(ev, { calculator_slug: slug, target_path: el.pathname || el.href });
+    }
+  });
+}
 
 export const GUIDE_LINKS = {
   'rc-beam': { label: 'RC Beam Worked Examples (EC2 & BS 8110)', path: '/2026/11/rc-beam-design-eurocode-2.html' },
@@ -53,15 +120,22 @@ function mountStandaloneGuideBar(slug) {
 export const Embed = {
   init(slug) {
     if (typeof window === 'undefined') return;
-    if (window.self === window.top) {
-      // Standalone page: surface reciprocal blog guide links with GA4 UTMs
+    const isStandalone = window.self === window.top;
+    if (isStandalone) {
+      // Standalone page: surface reciprocal blog guide links with GA4 UTMs + telemetry
       if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => mountStandaloneGuideBar(slug));
+        document.addEventListener('DOMContentLoaded', () => {
+          mountStandaloneGuideBar(slug);
+          attachToolTelemetry(slug, true);
+        });
       } else {
         mountStandaloneGuideBar(slug);
+        attachToolTelemetry(slug, true);
       }
       return;
     }
+
+    attachToolTelemetry(slug, false);
 
     let lastSent = 0;
     let pending = false;

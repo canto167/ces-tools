@@ -150,15 +150,18 @@ describe('Core Helper Test Suite', () => {
       globalThis.requestAnimationFrame = (fn) => fn();
       const topObj = {};
       const containerChildren = [];
+      const docListeners = {};
       let mountedBar = null;
       globalThis.document = {
         readyState: 'complete',
+        head: { appendChild: () => {} },
         getElementById: (id) => (id === 'cesGuideBar' ? mountedBar : null),
         querySelector: (sel) => (sel === '.ces-container' ? { appendChild: (el) => { mountedBar = el; containerChildren.push(el); } } : null),
-        createElement: () => ({ id: '', className: '', style: { cssText: '' }, innerHTML: '' })
+        createElement: () => ({ id: '', className: '', style: { cssText: '' }, innerHTML: '' }),
+        addEventListener: (ev, fn) => { docListeners[ev] = fn; }
       };
 
-      // Case 1: Standalone (window.self === window.top) -> mounts once with 3 links
+      // Case 1: Standalone (window.self === window.top) -> mounts once with 3 links, enables page_view + telemetry
       globalThis.window = { self: topObj, top: topObj };
       Embed.init('rc-beam');
       Embed.init('rc-beam');
@@ -167,8 +170,11 @@ describe('Core Helper Test Suite', () => {
       assert(mountedBar.innerHTML.includes('utm_campaign=rc-beam'));
       assert(mountedBar.innerHTML.includes('utm_campaign=bs8110_excel'));
       assert(mountedBar.innerHTML.includes('utm_campaign=calculators_hub'));
+      assert(globalThis.window.dataLayer.some(args => args[0] === 'config' && args[2].send_page_view === true));
+      docListeners.click({ target: { closest: () => ({ tagName: 'A', href: 'https://structure-structural-software.blogspot.com/2016/12/free-design-spreadsheet-for-concrete-design-bs8110-1997.html', pathname: '/2016/12/free-design-spreadsheet-for-concrete-design-bs8110-1997.html' }) } });
+      assert(globalThis.window.dataLayer.some(args => args[0] === 'event' && args[1] === 'spreadsheet_click'));
 
-      // Case 2: Embedded iframe (window.self !== window.top) -> does not mount guide bar, posts resize
+      // Case 2: Embedded iframe (window.self !== window.top) -> no guide bar, send_page_view=false, posts resize
       mountedBar = null;
       containerChildren.length = 0;
       const listeners = [];
@@ -184,6 +190,7 @@ describe('Core Helper Test Suite', () => {
       assert.strictEqual(containerChildren.length, 0);
       assert(listeners.includes('load'));
       assert.deepStrictEqual(posted[0], { type: 'ces-tool-resize', slug: 'rc-beam', height: 600 });
+      assert(globalThis.window.dataLayer.some(args => args[0] === 'config' && args[2].send_page_view === false));
     } finally {
       globalThis.window = origWindow;
       globalThis.document = origDocument;

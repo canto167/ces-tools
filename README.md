@@ -1,6 +1,6 @@
 # CES Tools
 
-A suite of free, high-precision structural engineering web calculators for **Civil Engineer Society** (structure-structural-software.blogspot.com).
+A suite of free, high-precision structural engineering web calculators for **Civil Engineer Society**: browse all tools and worked guides at [Free Structural Calculators on Civil Engineer Society](https://structure-structural-software.blogspot.com/p/free-structural-calculators.html?utm_source=github&utm_medium=readme&utm_campaign=ces_tools_repo).
 
 ## How to Test
 Run Node.js built-in test runner:
