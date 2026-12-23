@@ -1,5 +1,11 @@
 # CES Tools Changelog
 
+## [1.1.1] - 2026-12-23
+### Fixed
+- All 13 tools: pages now fit the blog embed on phones (about 337px wide). They needed 379 to 745px, so the right side was cut off. Rules apply at 640px and below only (`shared/css/base.css`).
+- C8, C11: selected tab and highlight colours used undefined CSS variables; the active diagram tab was invisible.
+- C8: steel preset now matches the default E (210,000 MPa, EC3); AISC 200,000 MPa and "Custom" added, and the preset follows the E value.
+
 ## [1.1.0-prelaunch] - 2026-11-19
 ### Fixed (audit items S1-S16 and UI)
 - C1: design code must be EC2 or BS8110; alpha_cc (default 0.85, UK/Malaysian NA) now drives the EC2 stress block (K' = 0.167 x acc/0.85, z = d[0.5 + sqrt(0.25 - 0.75K/acc)]).

@@ -71,7 +71,8 @@ function setupEventListeners() {
   if (presetSelect) {
     presetSelect.addEventListener('change', () => {
       const val = presetSelect.value;
-      if (val === 'steel') currentInputs.E = 200000;
+      if (val === 'steel') currentInputs.E = 210000;
+      else if (val === 'steel_us') currentInputs.E = 200000;
       else if (val === 'concrete') currentInputs.E = 33000;
       else if (val === 'timber') currentInputs.E = 11000;
       const elE = document.getElementById('E');
@@ -131,6 +132,13 @@ function setupEventListeners() {
   });
 }
 
+// Keep the preset label in step with the E value
+function syncMaterialPreset() {
+  const el = document.getElementById('matPreset');
+  const presets = { 210000: 'steel', 200000: 'steel_us', 33000: 'concrete', 11000: 'timber' };
+  if (el) el.value = presets[currentInputs.E] || 'custom';
+}
+
 function populateUIFromState() {
   const setValue = (id, val) => {
     const el = document.getElementById(id);
@@ -146,11 +154,13 @@ function populateUIFromState() {
   setValue('a', currentInputs.a);
   setValue('E', currentInputs.E);
   setValue('I_cm4', currentInputs.I_cm4);
+  syncMaterialPreset();
 }
 
 function triggerRecalc() {
   if (debounceTimer) clearTimeout(debounceTimer);
   debounceTimer = setTimeout(() => {
+    syncMaterialPreset();
     recalculate();
     Store.set(STORE_KEY, currentInputs);
   }, 100);

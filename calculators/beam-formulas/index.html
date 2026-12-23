@@ -18,9 +18,9 @@
       cursor: pointer;
     }
     .diag-tab-btn.active {
-      background: var(--primary-color);
+      background: var(--color-blue);
       color: #fff;
-      border-color: var(--primary-color);
+      border-color: var(--color-blue);
     }
     .diag-tab-pane {
       display: none;
@@ -139,9 +139,11 @@
           <div class="form-group">
             <label class="form-label" for="matPreset">Material Preset</label>
             <select id="matPreset" class="form-select">
-              <option value="steel">Structural Steel (E = 200,000 MPa)</option>
+              <option value="steel">Steel, Eurocode 3 (E = 210,000 MPa)</option>
+              <option value="steel_us">Steel, AISC (E = 200,000 MPa)</option>
               <option value="concrete">Reinforced Concrete (E ≈ 33,000 MPa)</option>
               <option value="timber">Structural Timber (E ≈ 11,000 MPa)</option>
+              <option value="custom">Custom E (type below)</option>
             </select>
           </div>
 
@@ -149,7 +151,7 @@
             <div class="form-group">
               <label class="form-label" for="E">Modulus, E <span class="unit">(MPa)</span></label>
               <div class="input-with-stepper">
-                <input type="number" id="E" class="form-input" value="200000" min="1000" max="500000" step="5000">
+                <input type="number" id="E" class="form-input" value="210000" min="1000" max="500000" step="5000">
               </div>
             </div>
             <div class="form-group">
