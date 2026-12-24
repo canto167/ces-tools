@@ -1,5 +1,9 @@
 # CES Tools Changelog
 
+## [1.1.2] - 2026-12-24
+### Fixed
+- C6, C7, C8, C10: step tables showed raw LaTeX (for example `\sum F_y`). Formulas now show as normal symbols, subscripts and fractions (`shared/js/core/math-text.js`, 10 new tests).
+
 ## [1.1.1] - 2026-12-23
 ### Fixed
 - All 13 tools: pages now fit the blog embed on phones (about 337px wide). They needed 379 to 745px, so the right side was cut off. Rules apply at 640px and below only (`shared/css/base.css`).

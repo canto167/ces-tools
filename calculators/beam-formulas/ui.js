@@ -4,6 +4,7 @@
 
 import { calculateBeam } from './engine.js';
 import { UIKit } from '../../shared/js/core/ui-kit.js';
+import { mathToHtml } from '../../shared/js/core/math-text.js';
 import { Share } from '../../shared/js/core/share.js';
 import { Store } from '../../shared/js/core/store.js';
 import { Embed } from '../../shared/js/core/embed.js';
@@ -227,8 +228,8 @@ function renderResults(res) {
     stepsContainer.innerHTML = res.report.steps.map((st, i) => `
       <tr>
         <td style="font-weight: 600;">${i + 1}. ${st.label}</td>
-        <td class="code-cell">${st.equation || '—'}</td>
-        <td class="code-cell">${st.substituted || '—'}</td>
+        <td class="code-cell">${mathToHtml(st.equation) || '—'}</td>
+        <td class="code-cell">${mathToHtml(st.substituted) || '—'}</td>
         <td class="code-cell" style="color: var(--text-muted);">${st.clause || '—'}</td>
       </tr>
     `).join('');
